@@ -7,14 +7,19 @@ the point of the scaffolding, not an afterthought.
 ## Usage
 
 ```bash
-./run 7          # compile #07, feed introductory/tests/07.in, diff against 07.out
-./run 07         # same — zero-padding optional
-./run knight     # resolve by slug (errors if ambiguous, listing candidates)
-./run 1072       # resolve by CSES problem id, read from the file header
-./run 7 -d       # debug build: ASan + UBSan, aborts on the first undefined operation
-./run 7 -i       # read input from the terminal instead of the sample file
-./run 7 -d -i    # both: sanitizers plus your own input
+./run intro/7    # compile introductory #07, feed its sample, diff the output
+./run graph/1    # compile graph_algorithms #01
+./run 1072       # resolve by CSES problem id — unique, so no section needed
+./run knight     # resolve by slug substring
+./run 7          # bare serial: ambiguous across sections, lists the candidates
+./run graph/1 -d # debug build: ASan + UBSan, aborts on the first undefined operation
+./run graph/1 -i # read input from the terminal instead of the sample file
+./run graph/1 -d -i   # both: sanitizers plus your own input
 ```
+
+Serial numbers restart at `01` in every section, so a bare `./run 7` is ambiguous once there's more
+than one section — it lists what matched rather than guessing. A CSES id or a slug is unique and
+needs no prefix.
 
 `-d` is worth a habit. Signed integer overflow is the most common silent wrong-answer on this
 problem set, and the judge gives you no hint at all — UBSan names the file and line.
@@ -32,12 +37,15 @@ Everything is pinned to `-std=c++17 -Wall -Wextra`.
 ## Layout
 
 ```
-introductory/
+introductory/                   # 24 problems
   01_weird_algorithm.cpp        # numbered in cses.fi section order, so ls/Finder sort = solve order
   ...
   tests/
     01.in  01.out               # sample I/O from the task page
     05.any                      # marker: any valid answer accepted (see below)
+graph_algorithms/               # 36 problems, same layout
+  01_counting_rooms.cpp
+  ...
 run                             # compile + test driver
 template.cpp                    # starting point for later sections
 .cses/include/bits/stdc++.h     # fallback header for non-GCC compilers
@@ -58,9 +66,18 @@ strategy habits made mandatory:
 
 ### Multi-answer problems
 
-Six problems accept *any* valid answer, so diffing against the sample output would fail a correct
+Many problems accept *any* valid answer, so diffing against the sample output would fail a correct
 solution. A `tests/NN.any` marker makes `run` print your output next to the sample instead of
-claiming FAIL: **#05, #08, #12, #13, #18, #21**. Verify those by hand or let the judge decide.
+claiming FAIL — verify those by hand or let the judge decide.
+
+- Introductory: **05, 08, 12, 13, 18, 21** (6 of 24)
+- Graph Algorithms: **02, 03, 04, 05, 06, 07, 12, 14, 15, 16, 24, 25, 26, 28, 29, 30, 32, 34, 35, 36**
+  (20 of 36 — the graph section is full of "print any valid path / cycle / ordering / assignment")
+
+One judgement call worth knowing: graph **14 (Round Trip II)** is marked `.any` by reasoning rather
+than from its statement text. It is the directed twin of **06 (Round Trip)**, which does state that
+any cycle is accepted. Erring toward `.any` only means `run` shows output instead of a verdict;
+erring the other way would hand you a false FAIL on a correct solution.
 
 ## Trackers
 
@@ -123,9 +140,62 @@ to restart from cold.
 
 `01→17` → `20` → `23` → `18, 19, 21` → `22` → `24`
 
-## After this section
+## Progress — Graph Algorithms (36 problems)
 
-CSES **Sorting and Searching** → **Dynamic Programming** → **Graph Algorithms** — the
-interview-relevant core. CSES ships no editorials, so when a topic turns out to be *gone* rather than
-rusty, read the matching A2Z entry or [CP Handbook](https://cses.fi/book/book.pdf) chapter instead of
-grinding the problem.
+**The first 8 are all `recall`** — flood fill, BFS, components, bipartite check, cycle detection,
+multi-source BFS, Dijkstra. Every one of those techniques appears in NeetCode/A2Z too, so this
+section opens as a gentle on-ramp rather than a cold start. It turns genuinely new around #09
+(Floyd–Warshall) and stays that way: SCC, 2-SAT, Eulerian paths, and max flow are CP territory with
+no interview equivalent.
+
+| # | Problem | id | kind | status | family | re-solve? | notes |
+|---:|---|---:|---|:--:|---|:--:|---|
+| 01 | [Counting Rooms](https://cses.fi/problemset/task/1192) | 1192 | recall | — | | | |
+| 02 | [Labyrinth](https://cses.fi/problemset/task/1193) | 1193 | recall | — | | | any valid |
+| 03 | [Building Roads](https://cses.fi/problemset/task/1666) | 1666 | recall | — | | | any valid |
+| 04 | [Message Route](https://cses.fi/problemset/task/1667) | 1667 | recall | — | | | any valid |
+| 05 | [Building Teams](https://cses.fi/problemset/task/1668) | 1668 | recall | — | | | any valid |
+| 06 | [Round Trip](https://cses.fi/problemset/task/1669) | 1669 | recall | — | | | any valid |
+| 07 | [Monsters](https://cses.fi/problemset/task/1194) | 1194 | recall | — | | | any valid |
+| 08 | [Shortest Routes I](https://cses.fi/problemset/task/1671) | 1671 | recall | — | | | |
+| 09 | [Shortest Routes II](https://cses.fi/problemset/task/1672) | 1672 | **new** | — | | | |
+| 10 | [High Score](https://cses.fi/problemset/task/1673) | 1673 | **new** | — | | | |
+| 11 | [Flight Discount](https://cses.fi/problemset/task/1195) | 1195 | **new** | — | | | |
+| 12 | [Cycle Finding](https://cses.fi/problemset/task/1197) | 1197 | **new** | — | | | any valid |
+| 13 | [Flight Routes](https://cses.fi/problemset/task/1196) | 1196 | **new** | — | | | |
+| 14 | [Round Trip II](https://cses.fi/problemset/task/1678) | 1678 | recall | — | | | any valid |
+| 15 | [Course Schedule](https://cses.fi/problemset/task/1679) | 1679 | recall | — | | | any valid |
+| 16 | [Longest Flight Route](https://cses.fi/problemset/task/1680) | 1680 | **new** | — | | | any valid |
+| 17 | [Game Routes](https://cses.fi/problemset/task/1681) | 1681 | **new** | — | | | |
+| 18 | [Investigation](https://cses.fi/problemset/task/1202) | 1202 | **new** | — | | | |
+| 19 | [Planets Queries I](https://cses.fi/problemset/task/1750) | 1750 | **new** | — | | | |
+| 20 | [Planets Queries II](https://cses.fi/problemset/task/1160) | 1160 | **new** | — | | | |
+| 21 | [Planets Cycles](https://cses.fi/problemset/task/1751) | 1751 | **new** | — | | | |
+| 22 | [Road Reparation](https://cses.fi/problemset/task/1675) | 1675 | recall | — | | | |
+| 23 | [Road Construction](https://cses.fi/problemset/task/1676) | 1676 | recall | — | | | |
+| 24 | [Flight Routes Check](https://cses.fi/problemset/task/1682) | 1682 | **new** | — | | | any valid |
+| 25 | [Planets and Kingdoms](https://cses.fi/problemset/task/1683) | 1683 | **new** | — | | | any valid |
+| 26 | [Giant Pizza](https://cses.fi/problemset/task/1684) | 1684 | **new** | — | | | any valid |
+| 27 | [Coin Collector](https://cses.fi/problemset/task/1686) | 1686 | **new** | — | | | |
+| 28 | [Mail Delivery](https://cses.fi/problemset/task/1691) | 1691 | **new** | — | | | any valid |
+| 29 | [De Bruijn Sequence](https://cses.fi/problemset/task/1692) | 1692 | **new** | — | | | any valid |
+| 30 | [Teleporters Path](https://cses.fi/problemset/task/1693) | 1693 | **new** | — | | | any valid |
+| 31 | [Hamiltonian Flights](https://cses.fi/problemset/task/1690) | 1690 | **new** | — | | | |
+| 32 | [Knight's Tour](https://cses.fi/problemset/task/1689) | 1689 | **new** | — | | | any valid |
+| 33 | [Download Speed](https://cses.fi/problemset/task/1694) | 1694 | **new** | — | | | |
+| 34 | [Police Chase](https://cses.fi/problemset/task/1695) | 1695 | **new** | — | | | any valid |
+| 35 | [School Dance](https://cses.fi/problemset/task/1696) | 1696 | **new** | — | | | any valid |
+| 36 | [Distinct Routes](https://cses.fi/problemset/task/1711) | 1711 | **new** | — | | | any valid |
+
+12 recall · 24 new.
+
+For interviews, the section's value is concentrated in **01–08, 14, 15, 22, 23**. From #24 onward
+(SCC, 2-SAT, Euler, flows) it is competitive-programming material — worth doing if you want CP, but
+not what an interview will ask.
+
+## After this
+
+CSES **Sorting and Searching** → **Dynamic Programming**. CSES ships no editorials, so when a topic
+turns out to be *gone* rather than rusty, read the matching
+[CP Handbook](https://cses.fi/book/book.pdf) chapter (ch. 11–13 cover graph basics) or a NeetCode
+video on the same technique, instead of grinding the problem.

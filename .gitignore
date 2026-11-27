@@ -10,3 +10,6 @@ scratch.txt
 
 # macOS
 .DS_Store
+
+# one-time local account setup helper (machine-specific)
+setup-remote.sh

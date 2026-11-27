@@ -34,20 +34,30 @@ while [ $# -gt 0 ]; do
 done
 
 # ---------------------------------------------------------------- resolve target
-# Collect matches into an array. Three strategies, first one that hits wins.
+# Serial numbers restart at 01 in every section, so a bare serial is ambiguous
+# once there is more than one section. An optional "section/" prefix narrows it:
+#   ./run graph/1     -> graph_algorithms/01_*.cpp
+#   ./run intro/1     -> introductory/01_*.cpp
+# A CSES id or a slug is unique across sections and needs no prefix.
+SECTION='*'
+if [[ $TARGET == */* ]]; then
+    SECTION="${TARGET%%/*}"*
+    TARGET="${TARGET#*/}"
+fi
+
 shopt -s nullglob
 matches=()
 
 if [[ $TARGET =~ ^[0-9]+$ ]] && [ ${#TARGET} -le 2 ]; then
     # Serial number: 7 or 07
     printf -v padded '%02d' "$TARGET" 2>/dev/null || padded=$TARGET
-    matches=(*/"${padded}"_*.cpp)
+    matches=($SECTION/"${padded}"_*.cpp)
 elif [[ $TARGET =~ ^[0-9]+$ ]]; then
     # Longer digit string: a CSES problem id, found via the header tag
     while IFS= read -r f; do matches+=("$f"); done < <(grep -rl "\[CSES ${TARGET}\]" --include='*.cpp' . 2>/dev/null)
 else
     # Slug substring
-    matches=(*/*"${TARGET}"*.cpp)
+    matches=($SECTION/*"${TARGET}"*.cpp)
 fi
 shopt -u nullglob
 
