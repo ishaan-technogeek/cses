@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+#
+# Compile and test a CSES solution.
+#
+#   ./run 7         compile #07, feed tests/07.in, diff against tests/07.out
+#   ./run 07        same (zero-padding optional)
+#   ./run knight    resolve by slug substring
+#   ./run 1072      resolve by the [CSES 1072] tag in the file header
+#
+#   -d   debug build: -g -fsanitize=address,undefined  (catches int overflow -- the
+#        single most common silent WA on this problem set). Runs sample input if present.
+#   -i   interactive: compile, then read stdin from the terminal.
+#
+set -uo pipefail
+cd "$(dirname "$0")" || exit 1
+
+die() { printf '\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
+
+[ $# -ge 1 ] || die "usage: ./run <serial|slug|cses-id> [-d|-i]"
+
+TARGET=$1; shift
+# -d and -i are independent: -d picks the BUILD, -i picks the INPUT source,
+# so `./run 1 -d -i` = sanitizers + your own input typed/piped in.
+BUILD=release
+INPUT=sample
+while [ $# -gt 0 ]; do
+    case $1 in
+        -d|--debug)       BUILD=debug ;;
+        -i|--interactive) INPUT=stdin ;;
+        -di|-id)          BUILD=debug; INPUT=stdin ;;
+        *) die "unknown option: $1" ;;
+    esac
+    shift
+done
+
+# ---------------------------------------------------------------- resolve target
+# Collect matches into an array. Three strategies, first one that hits wins.
+shopt -s nullglob
+matches=()
+
+if [[ $TARGET =~ ^[0-9]+$ ]] && [ ${#TARGET} -le 2 ]; then
+    # Serial number: 7 or 07
+    printf -v padded '%02d' "$TARGET" 2>/dev/null || padded=$TARGET
+    matches=(*/"${padded}"_*.cpp)
+elif [[ $TARGET =~ ^[0-9]+$ ]]; then
+    # Longer digit string: a CSES problem id, found via the header tag
+    while IFS= read -r f; do matches+=("$f"); done < <(grep -rl "\[CSES ${TARGET}\]" --include='*.cpp' . 2>/dev/null)
+else
+    # Slug substring
+    matches=(*/*"${TARGET}"*.cpp)
+fi
+shopt -u nullglob
+
+if [ ${#matches[@]} -eq 0 ]; then
+    die "no solution file matches '$TARGET'"
+elif [ ${#matches[@]} -gt 1 ]; then
+    printf '\033[33mambiguous: %d files match '\''%s'\''\033[0m\n' "${#matches[@]}" "$TARGET" >&2
+    printf '  %s\n' "${matches[@]}" >&2
+    exit 1
+fi
+
+SRC=${matches[0]}
+SRC=${SRC#./}
+DIR=$(dirname "$SRC")
+STEM=$(basename "$SRC" .cpp)
+SERIAL=${STEM%%_*}
+
+# ---------------------------------------------------------------- pick compiler
+# Prefer real GCC: it is what the CSES judge runs, and it ships a genuine
+# <bits/stdc++.h>. Fall back to whatever `g++` is (Apple Clang on macOS) plus
+# our shim header.
+CXX=""
+for c in g++-16 g++-15 g++-14 g++-13 g++ clang++; do
+    if command -v "$c" >/dev/null 2>&1; then CXX=$c; break; fi
+done
+[ -n "$CXX" ] || die "no C++ compiler found (try: brew install gcc)"
+
+INC=()
+if "$CXX" --version 2>&1 | grep -qi clang; then
+    INC=(-I .cses/include)
+    COMPILER_NOTE="$CXX (clang + bits/stdc++.h shim)"
+else
+    COMPILER_NOTE="$CXX"
+fi
+
+# ---------------------------------------------------------------- compile
+mkdir -p bin
+BIN=bin/$STEM
+
+FLAGS=(-std=c++17 -Wall -Wextra)
+if [ "$BUILD" = debug ]; then
+    # -fno-sanitize-recover makes UBSan ABORT on the first undefined operation.
+    # Without it, a signed-overflow is merely reported and the program carries on
+    # with a garbage value -- which on e.g. Collatz means an infinite loop that
+    # buries the one line you needed to see.
+    FLAGS+=(-g -O0 -fsanitize=address,undefined -fno-sanitize-recover=undefined
+            -fno-omit-frame-pointer)
+else
+    FLAGS+=(-O2)
+fi
+
+printf '\033[2m%s | %s\033[0m\n' "$SRC" "$COMPILER_NOTE"
+"$CXX" "${FLAGS[@]}" "${INC[@]}" "$SRC" -o "$BIN" || die "compile failed"
+
+# ---------------------------------------------------------------- run
+IN=$DIR/tests/$SERIAL.in
+EXPECTED=$DIR/tests/$SERIAL.out
+
+if [ "$INPUT" = stdin ] || [ ! -s "$IN" ]; then
+    if [ "$INPUT" != stdin ]; then
+        printf '\033[33mno sample input at %s -- reading stdin\033[0m\n' "$IN"
+    fi
+    exec "./$BIN"
+fi
+
+START=$(date +%s)
+ACTUAL=$("./$BIN" < "$IN")
+STATUS=$?
+ELAPSED=$(( $(date +%s) - START ))
+
+[ $STATUS -eq 0 ] || printf '\033[31mexit status %d\033[0m\n' "$STATUS"
+
+# Judges ignore trailing whitespace; an exact diff must not.
+norm() { sed -e 's/[[:space:]]*$//' -e '/^$/d'; }
+
+# Problems where ANY valid answer is accepted (marker file tests/NN.any).
+# Diffing the sample output would fail a perfectly correct different answer,
+# so show the output and let the judge decide.
+if [ -f "$DIR/tests/$SERIAL.any" ]; then
+    printf '\033[36mANY VALID ANSWER accepted for this problem -- not diffing.\033[0m  (%ss)\n' "$ELAPSED"
+    printf '\033[2m--- your output ---\033[0m\n%s\n' "$ACTUAL"
+    printf '\033[2m--- sample output (one of many valid) ---\033[0m\n%s\n' "$(cat "$EXPECTED")"
+    exit 0
+fi
+
+if [ ! -s "$EXPECTED" ]; then
+    printf '\033[33mno expected output at %s -- showing actual:\033[0m\n' "$EXPECTED"
+    printf '%s\n' "$ACTUAL"
+    exit 0
+fi
+
+if [ "$(printf '%s\n' "$ACTUAL" | norm)" = "$(norm < "$EXPECTED")" ]; then
+    printf '\033[32mPASS\033[0m  (%ss)\n' "$ELAPSED"
+else
+    printf '\033[31mFAIL\033[0m  (%ss)\n' "$ELAPSED"
+    printf '\033[2m--- expected / +++ actual ---\033[0m\n'
+    diff <(norm < "$EXPECTED") <(printf '%s\n' "$ACTUAL" | norm) | head -40
+    exit 1
+fi

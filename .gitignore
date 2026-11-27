@@ -1,0 +1,12 @@
+# compiled binaries
+bin/
+*.out
+!*/tests/*.out
+*.dSYM/
+
+# scratch input while debugging
+scratch.in
+scratch.txt
+
+# macOS
+.DS_Store
