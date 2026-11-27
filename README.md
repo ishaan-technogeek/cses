@@ -62,6 +62,18 @@ Six problems accept *any* valid answer, so diffing against the sample output wou
 solution. A `tests/NN.any` marker makes `run` print your output next to the sample instead of
 claiming FAIL: **#05, #08, #12, #13, #18, #21**. Verify those by hand or let the judge decide.
 
+## Trackers
+
+Two trackers, with strict ownership so neither goes stale:
+
+- **This README** owns *solve status* — what is done, its family, the one-line lesson.
+- **The [CSES Notion database](https://app.notion.com/p/4250c7a305e3810795a9e58b67def816)** owns the
+  *revision schedule*. Its `Due for re-solve` view filters `Re-solve due <= today`, which is the one
+  thing a markdown table cannot do and the gap CSES leaves (no spaced repetition). It sits beside the
+  existing `DSA` database under `Check-in`, and borrows its property names.
+
+Don't duplicate notes between them.
+
 ## Progress — Introductory (24 problems)
 
 `kind` splits the section by how it should be approached: **recall** was covered by A2Z and is rusty,
