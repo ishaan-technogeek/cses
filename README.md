@@ -74,6 +74,12 @@ Two trackers, with strict ownership so neither goes stale:
 
 Don't duplicate notes between them.
 
+**Both use the same ordering, and both enforce it explicitly** — cses.fi section order, 1–24. Here
+that's the zero-padded filename prefix; in Notion it's the `Section order` view's
+`SORT BY "Section", "No"`. The Notion `No` column equals the filename prefix, so row *n* is always
+`introductory/<n>_*.cpp`. If you add a section later, add its option to `Section` in the same
+cses.fi order and the sort keeps working.
+
 ## Progress — Introductory (24 problems)
 
 `kind` splits the section by how it should be approached: **recall** was covered by A2Z and is rusty,
