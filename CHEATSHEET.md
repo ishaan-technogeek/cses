@@ -83,8 +83,11 @@ The ones waiting in `graph_algorithms/`:
 
 - **Dijkstra / Shortest Routes I** — n ≤ 10⁵ nodes, weights ≤ 10⁹, so a path reaches
   **10¹⁴**. Distances must be `long long`. An `int` dist array is the single most common WA here.
-- **`INF` sentinel** — `const ll INF = 2e18;` is safe to *double* (4e18 < 9.2e18). `4e18` is not:
-  `INF + INF` overflows.
+- **`INF` sentinel** — if `INF + INF` can ever happen, `INF` must be at most
+  `LLONG_MAX / 2 = 4 611 686 018 427 387 903` ≈ **4.61 × 10¹⁸**. So `1e18`, `2e18` and `4e18` all
+  double safely; **`5e18` overflows.** The popular magic constant
+  `0x3f3f3f3f3f3f3f3f` ≈ 4.56 × 10¹⁸ sits deliberately just under that ceiling — it doubles to
+  9.11 × 10¹⁸, a hair below the max. `2e18` is a fine readable default.
 - **Floyd–Warshall / Shortest Routes II** — the inner update adds two distances, so `INF + INF`
   overflows unless you guard it:
   ```cpp
